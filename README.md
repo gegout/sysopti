@@ -15,6 +15,8 @@ Unlike static, one-size-fits-all tuning utilities, `sysopti` enables an **AI age
 > [!NOTE]
 > **Universal Blueprint vs. Reference Implementation:** The `sysopti` architecture is completely hardware- and workload-agnostic. The configuration checked into this repository for a **System76 Gazelle** (`Intel Core 7 250H` + `NVIDIA RTX 5050`) is one concrete **reference case study** generated through this workflow. Pointing your AI agent at this repository on any other laptop, desktop, or workstation lets it automatically synthesize *your* hardware specs, *your* installed software, and *your* usage telemetry into a custom optimization suite.
 
+🎬 **[Watch the `sysopti` Video Teaser (`assets/sysopti_teaser.mp4`)](assets/sysopti_teaser.mp4)**
+
 ---
 
 ## 🎯 Motivation
