@@ -1,0 +1,14 @@
+[Unit]
+Description=sysopti — System76 Gazelle Rust Background Health & Thermal Monitor
+After=default.target
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/sysopti --interval 10
+Restart=always
+RestartSec=5
+Nice=19
+IOSchedulingClass=idle
+
+[Install]
+WantedBy=default.target
