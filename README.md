@@ -1,142 +1,108 @@
-# ⚡ `sysopti` — Agentic System Optimization Front-End & Telemetry Engine
+# ⚡ `sysopti` — Agentic System Optimization Blueprint, Telemetry Engine & Desktop Front-End
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-00e5ff.svg)](LICENSE)
-[![Daemon: Rust](https://img.shields.io/badge/Daemon-Rust%202021-orange.svg)](src/main.rs)
-[![UI: GTK3 + Ayatana](https://img.shields.io/badge/Desktop%20Front--End-GTK3%20%2B%20Ayatana-0072ff.svg)](sysopti-indicator.py)
+[![Daemon: Rust](https://img.shields.io/badge/Telemetry%20Engine-Rust%202021-orange.svg)](src/main.rs)
+[![UI: Desktop Indicator](https://img.shields.io/badge/Desktop%20Front--End-Top--Bar%20%2B%20Dashboard-0072ff.svg)](sysopti-indicator.py)
 [![Agents: Antigravity | Codex | Claude Code | OpenCode](https://img.shields.io/badge/AI%20Agents-Antigravity%20%7C%20Codex%20%7C%20Claude%20Code%20%7C%20OpenCode-8a2be2.svg)](#)
 
-**`sysopti`** is a lightweight **desktop front-end, continuous telemetry engine, and closed-loop assistant** built to work hand-in-hand with **Google Antigravity (`agy`)**—or any agentic code/system orchestrator such as **Codex**, **Claude Code**, or **OpenCode**—to analyze, tune, and maintain peak efficiency on **any Linux machine**.
+**`sysopti`** is a lightweight **desktop front-end, continuous telemetry engine, and closed-loop assistant** built to work hand-in-hand with **Google Antigravity (`agy`)**—or any agentic code/system orchestrator such as **Codex**, **Claude Code**, or **OpenCode**—to analyze, tune, and maintain peak efficiency on **any machine**.
 
-Rather than relying on static, one-size-fits-all tuning profiles, `sysopti` turns system optimization into an **iterative, data-driven loop between your hardware and an AI coding agent**:
-1. **`sysopti` (Rust Daemon)** continuously records low-overhead time-series hardware telemetry (`metrics.jsonl`) and audits active system optimizations (`latest_status.json`).
-2. **`sysopti-indicator` (Desktop Top-Bar Panel)** gives you an instant visual readout of health, thermals, acoustics, and optimization scores—plus a **one-click launcher** that summons your AI agent directly into the project workspace.
-3. **The AI Agent (`Antigravity`, `Codex`, `Claude Code`, `OpenCode`)** reads the historical `metrics.jsonl` time series, inspects live kernel/hardware sensors, identifies thermal/power/memory/I/O bottlenecks, and directly adapts `auto-power-profile.sh` and `src/main.rs` to your specific machine and workload.
+Unlike static, one-size-fits-all tuning utilities, `sysopti` enables an **AI agent to bespoke-optimize a system by synthesizing three primary sources of information**:
+1. **Hardware Specifications (HW):** CPU microarchitecture & core topology, power-limit interfaces (RAPL/PPT), GPU capabilities, storage devices, battery/EC controllers, and cooling/fan hysteresis curves.
+2. **Installed Software Stack (SW):** Kernel version & sysctl subsystems, desktop environment, background daemons, browsers, media acceleration drivers, and developer toolchains (compilers, linkers, caches).
+3. **Observed Usage Profile (Workload Telemetry):** The real-world behavioral profile induced by how the machine is actually used over time—captured continuously as low-overhead time-series telemetry (thermal equilibrium, fan spin-up frequency, CPU/memory/I/O pressure stalls, and AC vs. battery patterns).
 
 > [!NOTE]
-> **Hardware Portability:** While the default profile checked into this repository was co-designed with Antigravity for a **System76 Gazelle** (`Intel Core 7 250H` + `NVIDIA RTX 5050`), that configuration is simply **one reference case study**. Because the agent has full access to your source code and `/sys` & `/proc` interfaces, asking your agent to *"adapt `sysopti` to this machine"* lets it automatically tailor the sensors, power envelopes, and audit checks to **any Intel, AMD, or ARM laptop, desktop, or workstation**.
+> **Universal Blueprint vs. Reference Implementation:** The `sysopti` architecture is completely hardware- and workload-agnostic. The configuration checked into this repository for a **System76 Gazelle** (`Intel Core 7 250H` + `NVIDIA RTX 5050`) is one concrete **reference case study** generated through this workflow. Pointing your AI agent at this repository on any other laptop, desktop, or workstation lets it automatically synthesize *your* hardware specs, *your* installed software, and *your* usage telemetry into a custom optimization suite.
 
 ---
 
 ## 🎯 Motivation
 
-### Why Traditional System Tuners Fall Short
-Linux laptops and workstations expose hundreds of tunable knobs across `/sys` and `/proc`—CPU frequency governors, RAPL/PPT package power limits, Energy Performance Preference (`EPP`), PCIe ASPM, USB/PCI runtime power management, dGPU `D3cold` suspend, EC battery charge thresholds, virtual memory dirty writeback timers, and network queueing disciplines.
+### Why Static System Tuners Fall Short
+Every machine is a unique intersection of silicon, software, and human habits. Traditional tuning utilities (`tlp`, `power-profiles-daemon`, static sysctl recipes) fail to reach optimal efficiency because they ignore the **triad of system context**:
 
-However:
-1. **Static tools (`tlp`, `power-profiles-daemon`, generic scripts) are blind to workload reality:** They apply fixed presets without measuring whether your CPU is sitting `0.5°C` above the Embedded Controller's fan trip threshold, whether a background process is keeping efficiency cores boosted, or whether configuration drift occurred after suspend/resume.
-2. **Heavy observability stacks defeat the purpose:** Running Prometheus + Grafana + Node Exporter on a laptop consumes the very CPU cycles, RAM, and disk writebacks you are trying to save.
-3. **AI coding agents lack continuous historical context by default:** When you ask an AI agent to *"make my laptop quieter and extend battery life"* in an ad-hoc terminal session, the agent only sees a single point-in-time snapshot (`ps`, `sensors`). It cannot see what happened over the last 8 hours unless a lightweight daemon has been logging structured time-series telemetry.
+1. **Blind to Hardware Specifics (HW):** Generic profiles apply coarse rules without accounting for a specific CPU's voltage-frequency efficiency curve, P-core vs. E-core thermal asymmetry, or the exact temperature degree (`e.g., 60°C`) where a laptop's Embedded Controller (EC) trips the fans.
+2. **Blind to the Installed Software Stack (SW):** A machine running heavy Rust compilations, local LLMs, Wayland compositors, or Electron communication apps requires completely different kernel VM, linker/cache (`mold`/`sccache`), GPU zero-copy, and scheduler tunings than a basic office laptop.
+3. **Blind to the Induced Usage Profile (Telemetry):** Even on identical hardware and software, two users induce vastly different thermal, power, and I/O profiles. Without continuous historical telemetry, neither a static tool nor an ad-hoc AI chat session can tell whether fans spun up 700 times overnight due to a `1°C` thermal oscillation or whether a background daemon is preventing deep package C-states.
 
-### The `sysopti` Solution: Agent-in-the-Loop Optimization
-`sysopti` gives your AI agent **long-term eyes and hands** on your machine:
-- **Zero-Overhead Eyes (`< 500 KB` Rust binary at `Nice=19` / `Idle I/O`):** Logs a 10-second rolling time series (`metrics.jsonl`) of CPU utilization, per-core frequencies, temperatures, fan RPMs/PWM, power limits, battery discharge/autonomy, memory/swap, Linux PSI (`cpu`, `memory`, `io` pressure stalls), and disk usage.
-- **Desktop Front-End & Control Panel:** Lives unobtrusively in your GNOME top bar (`100% · 58°C · 0RPM`), showing every optimization the agent has implemented and verifying in real time that all checks pass (`8/8`).
-- **One-Click Agent Handoff:** Clicking **"⚡ Run Deep Analysis in Terminal"** launches a terminal, runs `sysopti --report`, and spawns your AI agent (`agy`, `codex`, `claude`, or `opencode`) with a structured prompt to analyze `metrics.jsonl`, explain thermal/power behavior, and propose or apply new kernel/hardware tunings.
+### The `sysopti` Solution: Tri-Source Agentic Optimization
+`sysopti` bridges the gap between **autonomous AI coding agents** and **continuous systems engineering**:
+- **Zero-Overhead Telemetry Collector:** A `< 500 KB` zero-dependency Rust daemon records the machine's induced usage profile every 10 seconds without perturbing the system it measures.
+- **Live Desktop Front-End:** A top-bar indicator and control panel display real-time health, optimization ratio (`opt_score`), and performance/acoustic status (`perf_score`), verifying continuously that all custom optimizations remain active.
+- **One-Click Agentic Feedback Loop:** With a single click from the desktop panel, `sysopti` launches your AI agent (`Antigravity`, `Codex`, `Claude Code`, or `OpenCode`) with full access to your **HW specs**, **installed SW**, and **historical usage telemetry**, enabling the agent to refine policies, update audit checks, and recompile the daemon in place.
 
 ---
 
-## ⚙️ How It Works: The Closed-Loop Architecture
+## ⚙️ How It Works: Generic Blueprint Architecture
+
+The diagram below illustrates the generic `sysopti` architectural blueprint applicable to any machine:
 
 ```mermaid
 flowchart TD
-    subgraph Machine["1. Any Linux Machine (/sys & /proc)"]
-        CPU["CPU & Power Caps\n(Intel RAPL / AMD PPT / P-State / EPP)"]
-        THERM["Thermals, Fans & Battery\n(hwmon, ACPI/EC, Charge Thresholds)"]
-        PM["Runtime Power Mgmt\n(PCIe ASPM, USB, Audio, Wi-Fi, dGPU)"]
-        KERN["Kernel Subsystems\n(VM, PSI Stalls, TCP BBR+fq, Filesystems)"]
+    subgraph Sources["1. The Three Information Sources"]
+        HW["Hardware Specifications (HW)\nCPU Topology, Power/Thermal Limits,\nGPU, Storage, Battery & Fan Curves"]
+        SW["Installed Software Stack (SW)\nKernel/OS, Daemons, Browsers,\nMedia Drivers & Dev Toolchains"]
+        USAGE["Induced Usage Profile\nReal-World Workload Patterns,\nThermal/Acoustic & PSI History"]
     end
 
-    subgraph Enforcer["2. Hardware & Kernel Profile Enforcer"]
-        UDEV["udev + systemd\n(AC/Battery, Boot, Resume)"] --> PROF["auto-power-profile.sh\n+ /etc/sysctl.d/"]
-        PROF --> CPU & THERM & PM & KERN
+    subgraph Core["2. sysopti Core Runtime"]
+        ENFORCER["Policy & Profile Enforcer\nApplies Power, Thermal, Runtime PM,\nKernel & Application Tunings"]
+        COLLECTOR["Telemetry & Audit Engine\nLow-Overhead Collector + Rule Verifier\n(Scores Health, Optimization & Performance)"]
+        STORE[("Time-Series & State Store\nLive Snapshot + Rolling Historical Log")]
     end
 
-    subgraph Engine["3. Rust Telemetry & Audit Daemon (sysopti)"]
-        DAEMON["~/.local/bin/sysopti\n(Zero-dependency Rust, 10s interval)"]
-        CPU & THERM & PM & KERN --> DAEMON
-        DAEMON -->|"Atomic snapshot (every 10s)"| STATUS["~/.local/share/sysopti/latest_status.json"]
-        DAEMON -->|"Rolling 10MB time-series"| METRICS["~/.local/share/sysopti/metrics.jsonl"]
-        DAEMON -->|"CLI summary"| REPORT["sysopti --report"]
+    subgraph Interaction["3. User & Agentic Orchestration Layer"]
+        FRONTEND["Desktop Front-End & CLI\nTop-Bar Indicator, Health Dashboard\n& Instant Status Reports"]
+        AGENT["AI Agent Orchestrator\n(Antigravity / Codex / Claude Code / OpenCode)\nSynthesizes HW + SW + Usage Telemetry"]
     end
 
-    subgraph Frontend["4. Desktop Front-End & AI Agent Orchestrator"]
-        STATUS -->|"Polls every 5s"| UI["sysopti-indicator.py\n(Top-Bar Indicator & GTK3 Dashboard)"]
-        UI -->|"🔄 Re-Enforce Profile"| PROF
-        UI -->|"⚡ One-Click Launch"| AGENT["AI Agent Session\n(Antigravity / Codex / Claude Code / OpenCode)"]
-        METRICS & STATUS & REPORT -->|"Deep Time-Series Analysis"| AGENT
-        AGENT -->|"Iteratively tunes & recompiles"| PROF & DAEMON
-    end
+    HW & SW --> COLLECTOR
+    COLLECTOR -->|"Continuous sampling"| STORE
+    STORE -->|"Longitudinal behavior"| USAGE
+    STORE -->|"Live state & scores"| FRONTEND
+    FRONTEND -->|"Re-enforce policies"| ENFORCER
+    FRONTEND -->|"One-click deep analysis"| AGENT
+    HW & SW & USAGE -->|"Tri-source context"| AGENT
+    AGENT -->|"Generates & refines rules"| ENFORCER
+    AGENT -->|"Updates checks & recompiles"| COLLECTOR
+    ENFORCER -->|"Configures subsystems"| HW & SW
 ```
 
 ---
 
-### Layer 1: Zero-Dependency Rust Telemetry & Audit Engine (`src/main.rs`)
+### How the Three Information Sources Drive Optimization
 
-Built purely on the Rust standard library (`std::fs`, `std::process`, and `libc::statvfs` via FFI—**zero external crates** in `Cargo.toml`), `sysopti` wakes up every 10 seconds to:
-
-1. **Sample Hardware & Kernel Telemetry:**
-   - **CPU Utilization & Frequencies:** Reads `/proc/stat` for exact delta busy% and `iowait%`, `/proc/loadavg` for `1m`/`5m` load, and `/sys/devices/system/cpu/cpu*/cpufreq/scaling_cur_freq` for peak and average clock speeds.
-   - **Dynamic `hwmon` Sensor Discovery:** Resolves sensor directories by driver name (`coretemp` / `k10temp`, `nvme`, `iwlwifi_1`, vendor EC) rather than hardcoded `hwmonX` indices that shift across reboots.
-   - **Battery Discharge & Autonomy Math:** Computes live power draw (`W`) and remaining energy (`Wh`) from `/sys/class/power_supply/BAT*`, using nominal design voltage (`voltage_min_design`) rather than resting open-circuit voltage (`voltage_now`) so full-charge voltage rise never inflates autonomy estimates.
-   - **Memory, Swap & Linux Pressure Stall Information (PSI):** Parses `/proc/meminfo` and 10-second stall averages (`some avg10=`) from `/proc/pressure/{cpu,memory,io}` to detect micro-stutters before they become visible.
-   - **Storage Headroom:** Queries filesystem free space via `statvfs()`.
-
-2. **Audit Active Optimizations (`opt_score`: 0–100%):**
-   Evaluates weighted checks verifying that your machine's intended optimizations are actually active in `/sys` and `/proc`, and writes the itemized audit array into `latest_status.json` for the desktop dashboard.
-
-3. **Compute Real-Time Performance & Acoustic Score (`perf_score`: 0–100%):**
-   Combines CPU thermal headroom, fan acoustic noise (RPM), kernel PSI stalls (`cpu`, `mem`, `io`), swap pressure, and disk headroom into a single `0–100%` score (`PEAK / SILENT`, `OPTIMAL / ACTIVE`, `HIGH LOAD`, or `THROTTLED`).
-
-4. **Persist Agent-Ready Data:**
-   - **Atomic Live State (`~/.local/share/sysopti/latest_status.json`):** Written via temporary file + atomic rename so UI consumers never read partial JSON.
-   - **Historical Time Series (`~/.local/share/sysopti/metrics.jsonl`):** Compact newline-delimited JSON rotated automatically at `10 MB` (~170,000 samples / ~20 days of continuous 10s telemetry), specifically formatted for fast statistical analysis by AI coding agents.
+| Source | How `sysopti` + AI Agent Inspects It | What Optimizations It Unlocks |
+| :--- | :--- | :--- |
+| **1. Hardware Specifications (HW)** | Queries CPU topology (`P/E` cores, base vs. boost clocks), power-cap interfaces (`RAPL`/`PPT`), PCI/USB bus trees, GPU power states (`D3cold`), NVMe partition layout, and EC battery/fan registers. | Sets exact sustained/burst watt caps (`PL1`/`PL2`), caps turbo frequencies just below quadratic voltage runaway, enables deep bus runtime PM (`ASPM`), and locks battery charge windows (`85%–90%`). |
+| **2. Installed Software Stack (SW)** | Audits kernel sysctls (`vm`, `net`, `fs`), mounted filesystems, GPU/video acceleration libraries (`VA-API`/`Vulkan`), active systemd units, and development toolchains (`cargo`, compilers, linkers). | Tunes `swappiness`, `vfs_cache_pressure`, `inotify` watches, `TCP BBR + fq`, `noatime` mounts, browser GPU zero-copy decode, and build accelerators (`sccache` + `mold`). |
+| **3. Induced Usage Profile (Telemetry)** | Analyzes thousands of 10-second samples in `metrics.jsonl`: temperature distributions, fan silence ratios (`0 RPM %`), hysteresis cycles, CPU/I/O/memory PSI stalls, and cumulative per-process CPU/RAM usage. | Identifies why thermal equilibrium approaches fan trip thresholds, detects runaway background processes, balances acoustic silence vs. throughput, and calibrates realistic battery autonomy. |
 
 ---
 
-### Layer 2: Desktop Top-Bar Indicator & Control Panel (`sysopti-indicator.py`)
+### Core Components in This Repository
 
-A GTK3 + `AyatanaAppIndicator3` desktop front-end:
-- **Live Top-Bar Badge:** Shows `⚡ 100% · 58°C · 0RPM` directly in the GNOME top bar.
-- **Single-Click Dashboard Toggle:** Intercepts DBusMenu open events so clicking the top-bar icon immediately toggles the **Electric System Optimizer & Health Panel** without an intermediate dropdown menu.
-- **Three Score Cards + Live Telemetry + Check-by-Check Audit:** Displays every active optimization rule and its live kernel parameters.
-- **One-Click Agent Launcher (`sysopti-deep-analysis.sh`):** Opens a terminal in the `sysopti` project directory, prints `sysopti --report`, and launches your chosen AI agent (`Antigravity` by default, easily swapped for `codex`, `claude`, or `opencode`) with a deep-analysis prompt.
-
----
-
-### Layer 3: AI Agent Orchestration (`Antigravity`, `Codex`, `Claude Code`, `OpenCode`)
-
-When launched from the panel (or invoked directly in the repository), the AI agent acts as an **autonomous systems engineer**:
-1. Reads `~/.local/share/sysopti/metrics.jsonl` and `~/.local/share/sysopti/latest_status.json`.
-2. Runs `~/.local/bin/sysopti --report` and correlates historical temperature curves, fan hysteresis episodes, CPU frequency distributions, PSI stalls, and process CPU/memory consumers.
-3. Proposes or directly applies surgical updates to `auto-power-profile.sh`, `/etc/sysctl.d/`, and `src/main.rs`, then recompiles and restarts `sysopti`.
-
-To use a different agent orchestrator, simply edit the launcher command in [`sysopti-deep-analysis.sh`](sysopti-deep-analysis.sh):
-```bash
-# Default: Google Antigravity (agy)
-~/.local/bin/agy -i "${PROMPT}"
-
-# Or use Claude Code / Codex / OpenCode:
-# claude "${PROMPT}"
-# codex "${PROMPT}"
-# opencode "${PROMPT}"
-```
+1. **Telemetry & Audit Engine ([`src/main.rs`](src/main.rs)):**
+   - Written in pure Rust (`std` only, zero external crates) for minimal binary size (`~460 KB`) and near-zero runtime overhead (`Nice=19`, `IOSchedulingClass=idle`).
+   - Polls hardware and kernel sensors every 10 seconds, evaluates weighted optimization checks (`opt_score`: `0–100%`), computes a real-time performance/acoustic score (`perf_score`: `0–100%`), writes an atomic snapshot (`latest_status.json`), and appends to a rolling 10 MB time-series log (`metrics.jsonl`).
+2. **Desktop Top-Bar Front-End ([`sysopti-indicator.py`](sysopti-indicator.py)):**
+   - Displays a live top-bar readout (`⚡ 100% · 58°C · 0RPM`) and a single-click **Electric System Optimizer & Health Panel** with score cards, live subsystem telemetry, and a check-by-check audit log.
+   - Provides one-click buttons to **🔄 Re-Enforce Profile** and **⚡ Run Deep Analysis in Terminal**.
+3. **Agent Handoff Launcher ([`sysopti-deep-analysis.sh`](sysopti-deep-analysis.sh)):**
+   - Opens a terminal in the project workspace, prints `sysopti --report`, and starts an interactive AI agent session (`Antigravity` by default, or `Codex`, `Claude Code`, `OpenCode`) pre-loaded with a prompt to analyze `metrics.jsonl` and `latest_status.json`.
+4. **Hardware & Kernel Policy Enforcer ([`auto-power-profile.sh`](auto-power-profile.sh)):**
+   - Event-driven script triggered on boot, resume, and AC/battery transitions to enforce CPU power limits, turbo caps, runtime PM, and VM writeback policies.
 
 ---
 
-## 💻 Reference Case Study: System76 Gazelle (`Intel Core 7 250H` + `RTX 5050`)
+## 💻 Case Study: System76 Gazelle (`Intel Core 7 250H` + `RTX 5050`)
 
-Out of the box, this repository ships with the 8-domain profile developed and refined by Antigravity for a **System76 Gazelle**:
+As a concrete example of the tri-source methodology, here is how `sysopti` + **Antigravity (`agy`)** optimized the reference **System76 Gazelle**:
 
-| # | Optimization Domain | Weight | Reference Configuration |
-| :-: | :--- | :-: | :--- |
-| **1** | **CPU Power & Thermal Envelope** | `20` | AC Quiet-Balanced: `PL1=22W / PL2=25W`, `MaxPerf=55%`, `EPP=power`<br>Battery Autonomy Max: `PL1=12W / PL2=18W`, `MaxPerf=50%`, `EPP=power` |
-| **2** | **Autonomy Runtime Power Mgmt** | `16` | PCIe ASPM `powersupersave`, PCI (`20` devs) & non-HID USB (`11` devs) runtime PM `auto`, NVIDIA dGPU `D3cold` suspend, HDA audio `1s` power-save, Wi-Fi PM, `nmi_watchdog=0` |
-| **3** | **Battery Lifespan Protection** | `12` | Hardware EC charge thresholds locked to `85%` start / `90%` end |
-| **4** | **Kernel VM & Inotify Tuning** | `12` | `vm.swappiness=1`, `vm.vfs_cache_pressure=50`, `fs.inotify.max_user_watches=524288` |
-| **5** | **TCP BBR & Fair Queueing** | `10` | `net.ipv4.tcp_congestion_control=bbr`, `net.core.default_qdisc=fq` |
-| **6** | **NVMe Partition Layout & `noatime`** | `10` | `/` and `/home` mounted with `rw,noatime` |
-| **7** | **Hardware Video Decode & GPU Zero-Copy** | `10` | Intel iHD VA-API (`AV1`/`HEVC`/`VP9`) + Chrome GPU rasterization & zero-copy |
-| **8** | **Rust Build Acceleration** | `10` | Shared `sccache` compiler wrapper + `mold` linker (`-fuse-ld=mold`) |
+1. **From HW Specifications:** Detected a hybrid `Intel Core 7 250H` (`6 P-cores @ 2.5 GHz base / 5.4 GHz turbo` + `8 E-cores @ 1.8 GHz base / 4.0 GHz turbo`), an `NVIDIA RTX 5050` dGPU, dual NVMe partitions (`/` and `/home`), a `15.4V` nominal (`70.1 Wh`) Li-ion battery, and a System76 EC fan that trips at **`60.0°C`**.
+2. **From Installed SW Stack:** Identified Ubuntu/GNOME Wayland, Google Chrome, Intel `iHD` VA-API driver, and an active Rust development toolchain (`cargo`) building multiple large workspaces. Configured `mold` + `sccache`, Chrome VA-API zero-copy, `TCP BBR + fq`, `noatime`, and `swappiness=1`.
+3. **From Induced Usage Profile (`metrics.jsonl`):** Over 650+ minutes of telemetry, observed that default AC turbo (`75%` / `28W–35W`) caused frequent `65°C–69°C` spikes and `2,994 RPM` fan noise. Tightening the AC envelope to **`22W/25W, MaxPerf=55%, EPP=power`** capped peak temperatures to **`60°C–61°C`** for 7.5+ hours straight while keeping all 20 threads responsive and the RTX 5050 suspended in `D3cold` (`99.97%` of uptime).
 
 ### Sample CLI Output (`sysopti --report`)
 
@@ -173,19 +139,19 @@ Out of the box, this repository ships with the 8-domain profile developed and re
 
 ---
 
-## 🔄 Adapting `sysopti` to Any Machine with Your AI Agent
+## 🔄 Adapting `sysopti` to Any Machine
 
-To port `sysopti` to a different laptop, desktop, or server (e.g., Lenovo ThinkPad, Dell XPS, Framework, AMD Ryzen `amd-pstate-epp`, or an ARM workstation):
+To deploy `sysopti` on a new machine using **Antigravity (`agy`)**, **Codex**, **Claude Code**, or **OpenCode**:
 
-1. Clone this repository and open your AI agent (`agy`, `claude`, `codex`, or `opencode`) in the project directory:
+1. **Clone the repository and launch your agent:**
    ```bash
    git clone https://github.com/gegout/sysopti.git
    cd sysopti
-   agy
+   agy   # or: claude / codex / opencode
    ```
-2. Give the agent a single prompt:
-   > *"Inspect my hardware (`/sys/class/hwmon`, `/sys/class/power_supply`, `/sys/devices/system/cpu`, `lspci`, `lsblk`), adapt `auto-power-profile.sh` and `src/main.rs` to optimize and monitor this machine, and build and install `sysopti`."*
-3. The agent will discover your machine's exact `hwmon` sensor names, CPU frequency driver (`intel_pstate`, `amd-pstate-epp`, or `cpufreq`), battery charge threshold paths, and storage layout, update `src/main.rs` and `auto-power-profile.sh`, and compile your custom binary.
+2. **Ask the agent to synthesize your 3 sources of information:**
+   > *"Inspect this machine's (1) hardware specifications (`/sys/class/hwmon`, `/sys/class/power_supply`, `/sys/devices/system/cpu`, `lspci`, `lsblk`), (2) installed software stack and active services, and (3) current workload profile. Adapt `auto-power-profile.sh` and `src/main.rs` for this system, then build and install `sysopti`."*
+3. **Iterate with telemetry:** After running `sysopti` for a few hours or days, click **"⚡ Run Deep Analysis in Terminal"** in the desktop panel so the agent can analyze `~/.local/share/sysopti/metrics.jsonl` and fine-tune your power, thermal, and kernel parameters based on your real usage profile.
 
 ---
 
