@@ -43,6 +43,7 @@ if [[ "${AC_ONLINE}" == "1" ]]; then
         fi
     done
 
+    [[ -w "${PSTATE}/no_turbo" ]] && echo 0 > "${PSTATE}/no_turbo" 2>/dev/null || true
     [[ -w "${PSTATE}/max_perf_pct" ]] && echo 55 > "${PSTATE}/max_perf_pct" 2>/dev/null || true
     [[ -w "${PSTATE}/hwp_dynamic_boost" ]] && echo 0 > "${PSTATE}/hwp_dynamic_boost" 2>/dev/null || true
 
@@ -52,7 +53,7 @@ if [[ "${AC_ONLINE}" == "1" ]]; then
     echo 0 > /proc/sys/vm/laptop_mode 2>/dev/null || true
     echo 500 > /proc/sys/vm/dirty_writeback_centisecs 2>/dev/null || true
 else
-    # Battery Autonomy Max Mode: 12W sustained / 18W short burst, 50% max freq (~2.5 GHz), deep runtime PM
+    # Battery Autonomy Max Mode: 9W sustained / 12W short burst, Turbo OFF, 38% max freq (~2.0 GHz), deep runtime PM
     /usr/bin/powerprofilesctl set power-saver 2>/dev/null || true
     [[ -n "${WIFI_IF}" ]] && /usr/sbin/iw dev "${WIFI_IF}" set power_save on 2>/dev/null || true
 
@@ -60,11 +61,12 @@ else
         [[ -w "${epp}" ]] && echo "power" > "${epp}" 2>/dev/null || true
     done
 
-    [[ -w "${PSTATE}/max_perf_pct" ]] && echo 50 > "${PSTATE}/max_perf_pct" 2>/dev/null || true
+    [[ -w "${PSTATE}/no_turbo" ]] && echo 1 > "${PSTATE}/no_turbo" 2>/dev/null || true
+    [[ -w "${PSTATE}/max_perf_pct" ]] && echo 38 > "${PSTATE}/max_perf_pct" 2>/dev/null || true
     [[ -w "${PSTATE}/hwp_dynamic_boost" ]] && echo 0 > "${PSTATE}/hwp_dynamic_boost" 2>/dev/null || true
 
-    [[ -w "${RAPL}/constraint_0_power_limit_uw" ]] && echo 12000000 > "${RAPL}/constraint_0_power_limit_uw" 2>/dev/null || true
-    [[ -w "${RAPL}/constraint_1_power_limit_uw" ]] && echo 18000000 > "${RAPL}/constraint_1_power_limit_uw" 2>/dev/null || true
+    [[ -w "${RAPL}/constraint_0_power_limit_uw" ]] && echo 9000000 > "${RAPL}/constraint_0_power_limit_uw" 2>/dev/null || true
+    [[ -w "${RAPL}/constraint_1_power_limit_uw" ]] && echo 12000000 > "${RAPL}/constraint_1_power_limit_uw" 2>/dev/null || true
 
     # Coalesce disk writebacks to 15s (1500 cs)
     echo 5 > /proc/sys/vm/laptop_mode 2>/dev/null || true
