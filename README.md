@@ -110,19 +110,59 @@ As a concrete example of the tri-source methodology, here is how `sysopti` + **A
 
 ---
 
-## 🔄 Adapting `sysopti` to Any Machine
+## ⚡ Quick Setup & AI Agent Orchestration (`Antigravity`, `Codex`, `Claude Code`, `OpenCode`)
 
-To deploy `sysopti` on a new machine using **Antigravity (`agy`)**, **Codex**, **Claude Code**, or **OpenCode**:
+`sysopti` is designed to pair immediately with any agentic coding CLI. Choose either the **Snap package** or a **local source build**, then connect your preferred AI agent orchestrator in one command.
 
-1. **Clone the repository and launch your agent:**
-   ```bash
-   git clone https://github.com/gegout/sysopti.git
-   cd sysopti
-   agy   # or: claude / codex / opencode
-   ```
-2. **Ask the agent to synthesize your 3 sources of information:**
-   > *"Inspect this machine's (1) hardware specifications (`/sys/class/hwmon`, `/sys/class/power_supply`, `/sys/devices/system/cpu`, `lspci`, `lsblk`), (2) installed software stack and active services, and (3) current workload profile. Adapt `auto-power-profile.sh` and `src/main.rs` for this system, then build and install `sysopti`."*
-3. **Iterate with telemetry:** After running `sysopti` for a few hours or days, click **"⚡ Run Deep Analysis in Terminal"** in the desktop panel so the agent can analyze `~/.local/share/sysopti/metrics.jsonl` and fine-tune your power, thermal, and kernel parameters based on your real usage profile.
+### Option A: Quick Install via Snap (`snapcraft.io`)
+```bash
+# 1. Install sysopti from the Snap Store
+sudo snap install sysopti
+
+# 2. Connect read-only hardware & kernel observation interfaces
+sudo snap connect sysopti:system-observe
+sudo snap connect sysopti:hardware-observe
+sudo snap connect sysopti:mount-observe
+sudo snap connect sysopti:network-observe
+sudo snap restart sysopti.daemon
+
+# 3. Verify live status & telemetry report
+sysopti --report
+```
+
+### Option B: Connect Your AI Agent Orchestrator
+Once `sysopti` is collecting telemetry (`/var/snap/sysopti/common/` for the Snap, or `~/.local/share/sysopti/` for a local install), launch your AI agent with the deep-analysis prompt:
+
+```bash
+# Set telemetry directory (/var/snap/sysopti/common for Snap, or ~/.local/share/sysopti for local build)
+DATA_DIR="/var/snap/sysopti/common"
+[ -d "$HOME/.local/share/sysopti" ] && DATA_DIR="$HOME/.local/share/sysopti"
+
+PROMPT="Read ${DATA_DIR}/metrics.jsonl and ${DATA_DIR}/latest_status.json, and run 'sysopti --report'. Synthesize (1) this machine's hardware specifications, (2) the installed software stack, and (3) the induced usage profile from the telemetry time series. Perform a deep analysis of thermal behavior, fan silence ratio, CPU/RAPL power efficiency, battery autonomy, memory/IO pressure, and disk usage, and propose or apply further tuning."
+
+# 1. Google Antigravity (agy)
+agy -i "$PROMPT"
+
+# 2. OpenAI Codex CLI
+codex "$PROMPT"
+
+# 3. Anthropic Claude Code
+claude "$PROMPT"
+
+# 4. OpenCode
+opencode run "$PROMPT"
+```
+
+### Option C: Porting / Customizing `sysopti` for a New Machine
+To have your AI agent tailor `sysopti`'s custom checks (`src/main.rs`) and hardware enforcer (`auto-power-profile.sh`) to a brand-new laptop, desktop, or server:
+
+```bash
+git clone https://github.com/gegout/sysopti.git
+cd sysopti
+
+# Ask your agent (agy, codex, claude, or opencode) to adapt sysopti to your hardware:
+agy -i "Inspect this machine's (1) hardware specifications (/sys/class/hwmon, /sys/class/power_supply, /sys/devices/system/cpu, lspci, lsblk), (2) installed software stack and active services, and (3) current workload profile. Adapt auto-power-profile.sh and src/main.rs for this system, then build and install sysopti."
+```
 
 ---
 

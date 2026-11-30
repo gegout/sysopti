@@ -1,4 +1,6 @@
 /target
+*.snap
+snap-validation-results.json
 *.swp
 *~
 .DS_Store

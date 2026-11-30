@@ -1,0 +1,80 @@
+name: sysopti
+base: core24
+version: '0.1.0'
+title: sysopti — Agentic System Optimizer
+summary: AI-native system optimization companion, telemetry engine & health monitor
+description: |
+  sysopti is an ultra-lightweight Rust telemetry engine, hardware/kernel
+  optimization auditor, and desktop health companion built for AI agent
+  orchestration (Google Antigravity, Codex, Claude Code, and OpenCode).
+
+  Unlike static tuning tools that apply blind presets, sysopti empowers your
+  AI coding agent to continuously optimize any Linux machine by synthesizing
+  three sources of truth:
+
+  - Hardware Specifications (HW): CPU topology (P/E cores, RAPL/PPT power
+    limits, P-State/EPP), GPU power states (D3cold), NVMe layout, battery
+    chemistry, and fan hysteresis thresholds.
+  - Installed Software Stack (SW): Kernel sysctls (VM, PSI stalls, TCP BBR+fq),
+    filesystems, hardware video acceleration (VA-API), and developer build
+    toolchains.
+  - Induced Usage Profile (Telemetry): Rolling 10-second time-series logs
+    (metrics.jsonl) and live snapshots (latest_status.json) capturing real
+    thermal equilibrium, fan silence ratio (0 RPM %), battery autonomy, and
+    CPU/memory/IO pressure.
+
+  Quick Setup & AI Agent Integration:
+
+  1. Install and connect observation interfaces:
+     sudo snap install sysopti
+     sudo snap connect sysopti:system-observe
+     sudo snap connect sysopti:hardware-observe
+     sudo snap connect sysopti:mount-observe
+     sudo snap connect sysopti:network-observe
+
+  2. Run an instant audit and telemetry report:
+     sysopti --report
+
+  3. Connect your AI Agent Orchestrator (Antigravity, Codex, Claude Code, OpenCode):
+     Pass the following prompt to your agent CLI:
+     "Read /var/snap/sysopti/common/metrics.jsonl and /var/snap/sysopti/common/latest_status.json, and run 'sysopti --report'. Analyze thermal behavior, fan silence ratio, CPU/RAPL power efficiency, battery autonomy, memory/IO pressure, and disk usage, and propose system tuning."
+
+     - Google Antigravity: agy -i "<prompt>"
+     - OpenAI Codex CLI:   codex "<prompt>"
+     - Claude Code:        claude "<prompt>"
+     - OpenCode:           opencode run "<prompt>"
+
+license: MIT
+contact: https://github.com/gegout/sysopti/issues
+issues: https://github.com/gegout/sysopti/issues
+source-code: https://github.com/gegout/sysopti
+website: https://github.com/gegout/sysopti
+icon: assets/electric-optimizer.svg
+grade: stable
+confinement: strict
+
+apps:
+  sysopti:
+    command: bin/sysopti
+    plugs:
+      - system-observe
+      - hardware-observe
+      - mount-observe
+      - upower-observe
+      - network-observe
+
+  daemon:
+    command: bin/sysopti --interval 10
+    daemon: simple
+    restart-condition: always
+    plugs:
+      - system-observe
+      - hardware-observe
+      - mount-observe
+      - upower-observe
+      - network-observe
+
+parts:
+  sysopti:
+    plugin: rust
+    source: .

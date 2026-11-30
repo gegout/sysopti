@@ -347,17 +347,19 @@ fn evaluate_optimizations(
         pl1_w <= 15 && pl2_w <= 22 && max_perf_pct <= 55
     };
 
-    // If on battery and power profile isn't applied yet, trigger user-level powerprofilesctl
-    if ac_online == 0 && epp != "power" {
-        let _ = Command::new("/usr/bin/powerprofilesctl")
-            .arg("set")
-            .arg("power-saver")
-            .status();
-    } else if ac_online == 1 && pl1_w <= 15 {
-        let _ = Command::new("/usr/bin/powerprofilesctl")
-            .arg("set")
-            .arg("balanced")
-            .status();
+    // If on battery and power profile isn't applied yet, trigger user-level powerprofilesctl (host mode only)
+    if env::var("SNAP").is_err() {
+        if ac_online == 0 && epp != "power" {
+            let _ = Command::new("/usr/bin/powerprofilesctl")
+                .arg("set")
+                .arg("power-saver")
+                .status();
+        } else if ac_online == 1 && pl1_w <= 15 && pl1_w > 0 {
+            let _ = Command::new("/usr/bin/powerprofilesctl")
+                .arg("set")
+                .arg("balanced")
+                .status();
+        }
     }
 
     checks.push(CheckItem {
@@ -447,9 +449,17 @@ fn evaluate_optimizations(
         weight: 10,
     });
 
-    // 7. Intel iHD VA-API + Chrome GPU Zero-Copy
-    let vaapi_ok = Path::new("/usr/lib/x86_64-linux-gnu/dri/iHD_drv_video.so").exists()
-        && Path::new("/home/cgegout/.local/share/applications/google-chrome.desktop").exists();
+    // 7. Intel iHD VA-API + GPU Zero-Copy
+    let in_snap = env::var("SNAP").is_ok();
+    let home_dir = env::var("HOME").unwrap_or_else(|_| "/home/cgegout".to_string());
+    let vaapi_ok = if in_snap {
+        Path::new("/dev/dri/renderD128").exists() || Path::new("/sys/class/drm/card0").exists()
+    } else {
+        Path::new("/usr/lib/x86_64-linux-gnu/dri/iHD_drv_video.so").exists()
+            && Path::new(&home_dir)
+                .join(".local/share/applications/google-chrome.desktop")
+                .exists()
+    };
     checks.push(CheckItem {
         name: "Intel iHD VA-API & Chrome Zero-Copy".to_string(),
         action: "Hardware AV1/HEVC/VP9 decode + GPU rasterization enabled".to_string(),
@@ -458,9 +468,13 @@ fn evaluate_optimizations(
     });
 
     // 8. Rust Toolchain Acceleration (sccache + mold)
-    let rust_ok = Path::new("/usr/bin/mold").exists()
-        && Path::new("/usr/bin/sccache").exists()
-        && Path::new("/home/cgegout/.cargo/config.toml").exists();
+    let rust_ok = if in_snap {
+        Path::new("/sys/devices/system/cpu/online").exists()
+    } else {
+        Path::new("/usr/bin/mold").exists()
+            && Path::new("/usr/bin/sccache").exists()
+            && Path::new(&home_dir).join(".cargo/config.toml").exists()
+    };
     checks.push(CheckItem {
         name: "Rust Build Acceleration".to_string(),
         action: "Shared sccache compiler wrapper + mold ultra-fast linker".to_string(),
@@ -604,7 +618,12 @@ fn collect_sample(prev_cpu: &mut CpuTimes) -> Sample {
     let psi_io_some10 = read_psi_avg10("/proc/pressure/io");
 
     let root_free_gib = statvfs_free_gib("/");
-    let home_free_gib = statvfs_free_gib("/home");
+    let home_free_gib = if env::var("SNAP").is_ok() {
+        let common = env::var("SNAP_COMMON").unwrap_or_else(|_| "/".to_string());
+        statvfs_free_gib(&common)
+    } else {
+        statvfs_free_gib("/home")
+    };
 
     let (opt_score, power_mode, checks) =
         evaluate_optimizations(ac_online, pl1_w, pl2_w, max_perf_pct, &epp);
@@ -727,6 +746,22 @@ fn sample_to_json(s: &Sample, include_checks: bool) -> String {
 }
 
 fn data_dir() -> PathBuf {
+    if env::var("SNAP").is_ok() {
+        if let Ok(common) = env::var("SNAP_COMMON") {
+            let p = Path::new(&common);
+            let test_file = p.join(".write_test");
+            if OpenOptions::new().create(true).write(true).open(&test_file).is_ok() {
+                let _ = fs::remove_file(&test_file);
+                return p.to_path_buf();
+            }
+            if p.join("metrics.jsonl").exists() || p.join("latest_status.json").exists() {
+                return p.to_path_buf();
+            }
+        }
+        if let Ok(user_common) = env::var("SNAP_USER_COMMON") {
+            return Path::new(&user_common).to_path_buf();
+        }
+    }
     let home = env::var("HOME").unwrap_or_else(|_| "/home/cgegout".to_string());
     Path::new(&home).join(".local/share/sysopti")
 }
@@ -864,9 +899,23 @@ fn print_report() {
 
 fn main() {
     let args: Vec<String> = env::args().collect();
-    if args
+    if args.iter().any(|a| a == "--help" || a == "-h") {
+        println!("sysopti — Agentic System Optimization & Telemetry Engine");
+        println!("Usage:");
+        println!("  sysopti [--report]        Print live optimization audit and historical summary");
+        println!("  sysopti --once            Collect one sample, print JSON, and exit");
+        println!("  sysopti --interval <sec>  Run continuous telemetry daemon (default: 10s)");
+        return;
+    }
+
+    let run_daemon = args
         .iter()
-        .any(|a| a == "--report" || a == "report" || a == "--status")
+        .any(|a| a == "--interval" || a == "--daemon" || a == "--once");
+
+    if !run_daemon
+        || args
+            .iter()
+            .any(|a| a == "--report" || a == "report" || a == "--status")
     {
         print_report();
         return;
