@@ -29,6 +29,17 @@ window.electric-window {
     border: 2px solid #00e5ff;
     border-radius: 12px;
 }
+window.electric-window headerbar,
+window.electric-window .titlebar {
+    color: #0d1f2d;
+}
+window.electric-window headerbar label,
+window.electric-window .titlebar label,
+window.electric-window headerbar .title,
+window.electric-window .titlebar .title {
+    color: #0d1f2d;
+    font-weight: 700;
+}
 .electric-header {
     background-image: linear-gradient(135deg, rgba(0, 229, 255, 0.22), rgba(0, 110, 255, 0.14));
     border: 1px solid rgba(0, 229, 255, 0.45);
