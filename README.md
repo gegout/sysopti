@@ -57,6 +57,21 @@ The diagram below illustrates the generic `sysopti` architectural blueprint appl
 
 ---
 
+### 🛡️ First-Run Platform Qualification Gate (How `sysopti` Starts on Any New Machine)
+
+Because hardware power limits (`RAPL`/`PPT`), CPU frequency drivers (`intel_pstate` / `amd-pstate-epp`), EC fan thresholds, and battery charge controllers vary across machines, **`sysopti` never applies hardware or kernel optimizations blindly on first startup**:
+
+1. **Safe Observation-Only Startup (`AWAITING INIT`):**
+   - When `sysopti` starts for the very first time (`platform_profile.json` is not yet present in `~/.local/share/sysopti/` or `/var/snap/sysopti/common/`), both the Rust daemon ([`src/main.rs`](src/main.rs)) and [`auto-power-profile.sh`](auto-power-profile.sh) lock themselves in **Observation-Only Mode**.
+   - In this state, `sysopti` collects baseline sensor telemetry (`latest_status.json` and `metrics.jsonl`), sets `Health Status` to `AWAITING INIT`, disables the `🔄 Re-Enforce Profile` button in the desktop panel, and performs **zero** writes to `/sys` or `/proc`.
+2. **Automatic First-Run AI Agent Analysis (`sysopti --init`):**
+   - On its first daemon run (or when you click **`⚡ Run First-Time Platform Qualification (AI Agent)`** in the desktop panel / run `sysopti --init`), [`sysopti-deep-analysis.sh`](sysopti-deep-analysis.sh) automatically detects your installed AI agent CLI (**Google Antigravity (`agy`)**, **OpenAI Codex (`codex`)**, **Claude Code (`claude`)**, or **OpenCode (`opencode`)**).
+   - The agent inspects your machine's **Hardware Specifications** (`DMI`, `cpuinfo`, `hwmon`, `powercap`, `lspci`, `lsblk`), **Installed Software Stack**, and **Initial Telemetry**, verifies whether the existing optimization rules are valid for your platform, and adapts any platform-specific parameters in `auto-power-profile.sh` and `src/main.rs`.
+3. **Platform Qualification Unlock (`sysopti --mark-initialized`):**
+   - Once the AI agent confirms the optimizations are valid and safe for the host platform, it executes `sysopti --mark-initialized`, which records the hardware fingerprint in `platform_profile.json` (`"initialized": true`) and unlocks active optimization enforcement.
+
+---
+
 ### Core Components in This Repository
 
 1. **Telemetry & Audit Engine ([`src/main.rs`](src/main.rs)):**
