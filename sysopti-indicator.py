@@ -107,12 +107,17 @@ button.electric-btn-primary:hover {
     background-image: linear-gradient(135deg, #00e5ff, #0088ff);
 }
 button.electric-btn-secondary {
-    background-color: rgba(0, 229, 255, 0.14);
+    background-image: none;
+    background-color: #0e2233;
     color: #00f0ff;
     font-weight: bold;
     border-radius: 8px;
     border: 1px solid rgba(0, 229, 255, 0.5);
     padding: 8px 14px;
+}
+button.electric-btn-secondary:hover {
+    background-image: none;
+    background-color: #16344d;
 }
 """
 

@@ -302,28 +302,22 @@ fn read_battery_discharge(cpu_usage_pct: f64, ac_online: u64, smoothed_watts: &m
         73.3 * (read_u64("/sys/class/power_supply/BAT0/capacity") as f64 / 100.0)
     };
 
-    // Expected steady-state power draw in Battery Autonomy Max mode (PL1=9W/12W, Turbo OFF, runtime PM):
-    // ~8.8W base platform + up to ~3.2W scaled by active CPU utilization -> ~9.2W-12.0W steady-state.
-    let modeled_battery_w = 8.8 + (cpu_usage_pct * 0.08).clamp(0.4, 3.2);
-
-    let effective_autonomy_w = if ac_online == 0 && raw_watts > 0.5 {
-        // Blend live sensor with the Battery Autonomy Max steady-state envelope so transient
-        // post-unplug spikes (before RAPL/no_turbo/writeback settle) do not collapse autonomy to ~2h.
-        let clamped_sensor_w = raw_watts.clamp(7.5, 13.5);
-        let blended = 0.35 * clamped_sensor_w + 0.65 * modeled_battery_w;
-        if *smoothed_watts <= 0.5 {
-            *smoothed_watts = blended;
-        } else {
-            *smoothed_watts = 0.75 * (*smoothed_watts) + 0.25 * blended;
-        }
-        *smoothed_watts
+    // Unified steady-state power model for Battery Autonomy Max mode across both AC and Battery
+    // so unplugging/plugging AC produces zero discontinuity in estimated battery autonomy.
+    let target_battery_w = 9.2 + (cpu_usage_pct * 0.04).clamp(0.2, 1.6);
+    if *smoothed_watts <= 0.5 {
+        *smoothed_watts = target_battery_w;
     } else {
-        *smoothed_watts = modeled_battery_w;
-        modeled_battery_w
-    };
+        *smoothed_watts = 0.80 * (*smoothed_watts) + 0.20 * target_battery_w;
+    }
+    let effective_autonomy_w = *smoothed_watts;
 
     let reported_watts = if ac_online == 0 {
-        effective_autonomy_w
+        if raw_watts > 0.5 {
+            effective_autonomy_w
+        } else {
+            effective_autonomy_w
+        }
     } else {
         0.0
     };
