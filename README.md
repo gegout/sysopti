@@ -38,36 +38,7 @@ Every machine is a unique intersection of silicon, software, and human habits. T
 
 The diagram below illustrates the generic `sysopti` architectural blueprint applicable to any machine:
 
-```mermaid
-flowchart TD
-    subgraph Sources["1. The Three Information Sources"]
-        HW["Hardware Specifications (HW)\nCPU Topology, Power/Thermal Limits,\nGPU, Storage, Battery & Fan Curves"]
-        SW["Installed Software Stack (SW)\nKernel/OS, Daemons, Browsers,\nMedia Drivers & Dev Toolchains"]
-        USAGE["Induced Usage Profile\nReal-World Workload Patterns,\nThermal/Acoustic & PSI History"]
-    end
-
-    subgraph Core["2. sysopti Core Runtime"]
-        ENFORCER["Policy & Profile Enforcer\nApplies Power, Thermal, Runtime PM,\nKernel & Application Tunings"]
-        COLLECTOR["Telemetry & Audit Engine\nLow-Overhead Collector + Rule Verifier\n(Scores Health, Optimization & Performance)"]
-        STORE[("Time-Series & State Store\nLive Snapshot + Rolling Historical Log")]
-    end
-
-    subgraph Interaction["3. User & Agentic Orchestration Layer"]
-        FRONTEND["Desktop Front-End & CLI\nTop-Bar Indicator, Health Dashboard\n& Instant Status Reports"]
-        AGENT["AI Agent Orchestrator\n(Antigravity / Codex / Claude Code / OpenCode)\nSynthesizes HW + SW + Usage Telemetry"]
-    end
-
-    HW & SW --> COLLECTOR
-    COLLECTOR -->|"Continuous sampling"| STORE
-    STORE -->|"Longitudinal behavior"| USAGE
-    STORE -->|"Live state & scores"| FRONTEND
-    FRONTEND -->|"Re-enforce policies"| ENFORCER
-    FRONTEND -->|"One-click deep analysis"| AGENT
-    HW & SW & USAGE -->|"Tri-source context"| AGENT
-    AGENT -->|"Generates & refines rules"| ENFORCER
-    AGENT -->|"Updates checks & recompiles"| COLLECTOR
-    ENFORCER -->|"Configures subsystems"| HW & SW
-```
+![sysopti architecture](assets/sysopti-architecture.jpg)
 
 ---
 
