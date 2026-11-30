@@ -1,6 +1,6 @@
 name: sysopti
 base: core24
-version: '0.1.0'
+version: '0.1.1'
 title: sysopti — Agentic System Optimizer
 summary: AI-native system optimization companion, telemetry engine & health monitor
 description: |
