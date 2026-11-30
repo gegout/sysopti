@@ -56,6 +56,7 @@ struct Sample {
     psi_io_some10: f64,
     root_free_gib: f64,
     home_free_gib: f64,
+    initialized: bool,
     opt_score: u32,
     perf_score: u32,
     health_status: String,
@@ -373,6 +374,7 @@ fn check_usb_runtime_pm_auto_ratio() -> usize {
 }
 
 fn evaluate_optimizations(
+    initialized: bool,
     ac_online: u64,
     pl1_w: u64,
     pl2_w: u64,
@@ -382,7 +384,9 @@ fn evaluate_optimizations(
     let mut checks = Vec::new();
 
     // 1. Power & Thermal Envelope (RAPL + P-State + EPP)
-    let power_mode = if ac_online == 1 {
+    let power_mode = if !initialized {
+        "Observation Only (Awaiting First-Run Agent Analysis)".to_string()
+    } else if ac_online == 1 {
         format!(
             "AC Quiet-Balanced ({}W/{}W, {}% Turbo)",
             pl1_w, pl2_w, max_perf_pct
@@ -400,8 +404,8 @@ fn evaluate_optimizations(
         pl1_w <= 15 && pl2_w <= 22 && max_perf_pct <= 55
     };
 
-    // If on battery and power profile isn't applied yet, trigger user-level powerprofilesctl (host mode only)
-    if env::var("SNAP").is_err() {
+    // Only apply active power profile transitions after the AI agent has completed first-run platform qualification
+    if initialized && env::var("SNAP").is_err() {
         if ac_online == 0 && epp != "power" {
             let _ = Command::new("/usr/bin/powerprofilesctl")
                 .arg("set")
@@ -660,7 +664,10 @@ fn collect_sample(prev_cpu: &mut CpuTimes, smoothed_watts: &mut f64) -> Sample {
         .unwrap_or_else(|| "unknown".to_string());
 
     let ac_online = read_u64("/sys/class/power_supply/AC/online");
-    manage_battery_background_consumers(ac_online);
+    let initialized = is_platform_initialized();
+    if initialized {
+        manage_battery_background_consumers(ac_online);
+    }
     let bat_pct = read_u64("/sys/class/power_supply/BAT0/capacity");
     let bat_status = read_trimmed("/sys/class/power_supply/BAT0/status")
         .unwrap_or_else(|| "Unknown".to_string());
@@ -681,8 +688,8 @@ fn collect_sample(prev_cpu: &mut CpuTimes, smoothed_watts: &mut f64) -> Sample {
     };
 
     let (opt_score, power_mode, checks) =
-        evaluate_optimizations(ac_online, pl1_w, pl2_w, max_perf_pct, &epp);
-    let (perf_score, perf_status, health_status) = compute_perf_and_health(
+        evaluate_optimizations(initialized, ac_online, pl1_w, pl2_w, max_perf_pct, &epp);
+    let (perf_score, perf_status, mut health_status) = compute_perf_and_health(
         cpu_temp_c,
         cpu_fan_rpm,
         psi_cpu_some10,
@@ -692,6 +699,9 @@ fn collect_sample(prev_cpu: &mut CpuTimes, smoothed_watts: &mut f64) -> Sample {
         home_free_gib,
         swap_used_mib,
     );
+    if !initialized {
+        health_status = "AWAITING INIT".to_string();
+    }
 
     Sample {
         ts,
@@ -725,6 +735,7 @@ fn collect_sample(prev_cpu: &mut CpuTimes, smoothed_watts: &mut f64) -> Sample {
         psi_io_some10,
         root_free_gib,
         home_free_gib,
+        initialized,
         opt_score,
         perf_score,
         health_status,
@@ -759,8 +770,9 @@ fn sample_to_json(s: &Sample, include_checks: bool) -> String {
     };
 
     format!(
-        "{{\"ts\":{},\"opt_score\":{},\"perf_score\":{},\"health_status\":\"{}\",\"perf_status\":\"{}\",\"power_mode\":\"{}\",\"cpu_pct\":{:.1},\"iowait_pct\":{:.1},\"load_1m\":{:.2},\"load_5m\":{:.2},\"cpu_temp_c\":{:.1},\"nvme_temp_c\":{:.1},\"wifi_temp_c\":{:.1},\"cpu_fan_rpm\":{},\"gpu_fan_rpm\":{},\"fan_pwm\":{},\"fan_duty_pct\":{:.1},\"max_freq_mhz\":{},\"avg_freq_mhz\":{},\"pl1_w\":{},\"pl2_w\":{},\"max_perf_pct\":{},\"epp\":\"{}\",\"ac_online\":{},\"bat_pct\":{},\"bat_status\":\"{}\",\"bat_power_w\":{:.1},\"bat_autonomy_h\":{:.1},\"mem_used_mib\":{},\"mem_avail_mib\":{},\"swap_used_mib\":{},\"psi_cpu\":{:.2},\"psi_mem\":{:.2},\"psi_io\":{:.2},\"root_free_gib\":{:.1},\"home_free_gib\":{:.1}{}}}",
+        "{{\"ts\":{},\"initialized\":{},\"opt_score\":{},\"perf_score\":{},\"health_status\":\"{}\",\"perf_status\":\"{}\",\"power_mode\":\"{}\",\"cpu_pct\":{:.1},\"iowait_pct\":{:.1},\"load_1m\":{:.2},\"load_5m\":{:.2},\"cpu_temp_c\":{:.1},\"nvme_temp_c\":{:.1},\"wifi_temp_c\":{:.1},\"cpu_fan_rpm\":{},\"gpu_fan_rpm\":{},\"fan_pwm\":{},\"fan_duty_pct\":{:.1},\"max_freq_mhz\":{},\"avg_freq_mhz\":{},\"pl1_w\":{},\"pl2_w\":{},\"max_perf_pct\":{},\"epp\":\"{}\",\"ac_online\":{},\"bat_pct\":{},\"bat_status\":\"{}\",\"bat_power_w\":{:.1},\"bat_autonomy_h\":{:.1},\"mem_used_mib\":{},\"mem_avail_mib\":{},\"swap_used_mib\":{},\"psi_cpu\":{:.2},\"psi_mem\":{:.2},\"psi_io\":{:.2},\"root_free_gib\":{:.1},\"home_free_gib\":{:.1}{}}}",
         s.ts,
+        s.initialized,
         s.opt_score,
         s.perf_score,
         escape_json(&s.health_status),
@@ -819,6 +831,77 @@ fn data_dir() -> PathBuf {
     }
     let home = env::var("HOME").unwrap_or_else(|_| "/home/cgegout".to_string());
     Path::new(&home).join(".local/share/sysopti")
+}
+
+fn platform_profile_path() -> PathBuf {
+    data_dir().join("platform_profile.json")
+}
+
+fn is_platform_initialized() -> bool {
+    let p = platform_profile_path();
+    if let Ok(content) = fs::read_to_string(p) {
+        return content.contains("\"initialized\":true")
+            || content.contains("\"initialized\": true");
+    }
+    false
+}
+
+fn detect_platform_summary() -> (String, String) {
+    let vendor = read_trimmed("/sys/devices/virtual/dmi/id/sys_vendor")
+        .unwrap_or_else(|| "UnknownVendor".to_string());
+    let product = read_trimmed("/sys/devices/virtual/dmi/id/product_name")
+        .unwrap_or_else(|| "UnknownModel".to_string());
+    let mut cpu_model = "UnknownCPU".to_string();
+    if let Ok(cpuinfo) = fs::read_to_string("/proc/cpuinfo") {
+        if let Some(line) = cpuinfo.lines().find(|l| l.starts_with("model name")) {
+            if let Some( idx ) = line.find(':') {
+                cpu_model = line[idx + 1..].trim().to_string();
+            }
+        }
+    }
+    (format!("{} {}", vendor, product), cpu_model)
+}
+
+fn mark_platform_initialized() {
+    let dir = data_dir();
+    let _ = fs::create_dir_all(&dir);
+    let ts = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    let (hw_model, cpu_model) = detect_platform_summary();
+    let profile_path = platform_profile_path();
+    let json = format!(
+        "{{\"initialized\":true,\"qualified_at\":{},\"hardware_model\":\"{}\",\"cpu_model\":\"{}\",\"qualified_by\":\"agent-orchestrator\"}}\n",
+        ts,
+        escape_json(&hw_model),
+        escape_json(&cpu_model)
+    );
+    if let Ok(mut f) = File::create(&profile_path) {
+        let _ = f.write_all(json.as_bytes());
+    }
+    println!(
+        "✅ Platform qualified and marked initialized at {}",
+        profile_path.display()
+    );
+}
+
+fn trigger_first_run_analysis_once() {
+    if is_platform_initialized() || env::var("SNAP").is_ok() {
+        return;
+    }
+    let dir = data_dir();
+    let _ = fs::create_dir_all(&dir);
+    let lock_path = dir.join(".first_run_analysis_triggered");
+    if lock_path.exists() {
+        return;
+    }
+    let _ = File::create(&lock_path);
+    let home = env::var("HOME").unwrap_or_else(|_| "/home/cgegout".to_string());
+    let script = Path::new(&home).join(".local/bin/sysopti-deep-analysis.sh");
+    if script.exists() {
+        let _ = Command::new(&script).arg("--first-run").spawn();
+    }
 }
 
 fn rotate_if_needed(log_path: &Path) {
@@ -958,9 +1041,27 @@ fn main() {
     if args.iter().any(|a| a == "--help" || a == "-h") {
         println!("sysopti — Agentic System Optimization & Telemetry Engine");
         println!("Usage:");
-        println!("  sysopti [--report]        Print live optimization audit and historical summary");
-        println!("  sysopti --once            Collect one sample, print JSON, and exit");
-        println!("  sysopti --interval <sec>  Run continuous telemetry daemon (default: 10s)");
+        println!("  sysopti [--report]           Print live optimization audit and historical summary");
+        println!("  sysopti --init               Launch AI Agent first-run platform qualification analysis");
+        println!("  sysopti --mark-initialized   Mark current hardware platform as qualified by the AI agent");
+        println!("  sysopti --once               Collect one sample, print JSON, and exit");
+        println!("  sysopti --interval <sec>     Run continuous telemetry daemon (default: 10s)");
+        return;
+    }
+
+    if args.iter().any(|a| a == "--mark-initialized") {
+        mark_platform_initialized();
+        return;
+    }
+
+    if args.iter().any(|a| a == "--init" || a == "--first-run") {
+        let home = env::var("HOME").unwrap_or_else(|_| "/home/cgegout".to_string());
+        let script = Path::new(&home).join(".local/bin/sysopti-deep-analysis.sh");
+        if script.exists() {
+            let _ = Command::new(&script).arg("--first-run").status();
+        } else {
+            println!("First-run analysis required. Run your AI agent (Antigravity, Codex, Claude Code, OpenCode) and execute 'sysopti --mark-initialized' once platform rules are validated.");
+        }
         return;
     }
 
@@ -995,6 +1096,15 @@ fn main() {
     let mut smoothed_watts = 0.0f64;
     let mut last_ts = 0u64;
     thread::sleep(Duration::from_millis(250));
+
+    // On first start of the continuous daemon, if the platform hasn't been qualified yet,
+    // collect an initial baseline snapshot and automatically launch the AI agent first-run analysis.
+    let initial_sample = collect_sample(&mut prev_cpu, &mut smoothed_watts);
+    let initial_status_json = sample_to_json(&initial_sample, true);
+    let _ = fs::write(&status_path, format!("{}\n", initial_status_json));
+    if !once {
+        trigger_first_run_analysis_once();
+    }
 
     loop {
         let sample = collect_sample(&mut prev_cpu, &mut smoothed_watts);

@@ -12,6 +12,9 @@ Unlike static, one-size-fits-all tuning utilities, `sysopti` enables an **AI age
 2. **Installed Software Stack (SW):** Kernel version & sysctl subsystems, desktop environment, background daemons, browsers, media acceleration drivers, and developer toolchains (compilers, linkers, caches).
 3. **Observed Usage Profile (Workload Telemetry):** The real-world behavioral profile induced by how the machine is actually used over time—captured continuously as low-overhead time-series telemetry (thermal equilibrium, fan spin-up frequency, CPU/memory/I/O pressure stalls, and AC vs. battery patterns).
 
+> [!IMPORTANT]
+> **First-Run Platform Qualification Gate (Safety First):** When `sysopti` starts for the very first time on a machine (`platform_profile.json` not yet present), it operates strictly in **Observation-Only Mode** (`AWAITING INIT`)—performing **zero** hardware or kernel writes—and automatically launches your AI agent orchestrator (**Antigravity**, **Codex**, **Claude Code**, or **OpenCode**) to inspect the hardware, validate or adapt the optimization rules for your exact platform, and unlock active enforcement via `sysopti --mark-initialized`.
+
 > [!NOTE]
 > **Universal Blueprint vs. Reference Implementation:** The `sysopti` architecture is completely hardware- and workload-agnostic. The configuration checked into this repository for a **System76 Gazelle** (`Intel Core 7 250H` + `NVIDIA RTX 5050`) is one concrete **reference case study** generated through this workflow. Pointing your AI agent at this repository on any other laptop, desktop, or workstation lets it automatically synthesize *your* hardware specs, *your* installed software, and *your* usage telemetry into a custom optimization suite.
 
@@ -209,6 +212,12 @@ sudo /usr/local/sbin/auto-power-profile.sh
 ```bash
 # Print full optimization audit and historical telemetry summary
 ~/.local/bin/sysopti --report
+
+# Launch First-Run Platform Qualification with your AI agent (Antigravity, Codex, Claude Code, OpenCode)
+~/.local/bin/sysopti --init
+
+# Mark the current hardware platform as qualified after the AI agent validates optimization rules
+~/.local/bin/sysopti --mark-initialized
 
 # Collect a single telemetry sample, print JSON to stdout, and exit
 ~/.local/bin/sysopti --once

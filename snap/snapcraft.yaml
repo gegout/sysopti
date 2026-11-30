@@ -1,12 +1,19 @@
 name: sysopti
 base: core24
-version: '0.1.1'
+version: '0.1.2'
 title: sysopti — Agentic System Optimizer
 summary: AI-native system optimization companion, telemetry engine & health monitor
 description: |
   sysopti is an ultra-lightweight Rust telemetry engine, hardware/kernel
   optimization auditor, and desktop health companion built for AI agent
   orchestration (Google Antigravity, Codex, Claude Code, and OpenCode).
+
+  First-Run Platform Qualification (Safety Gate):
+  When starting for the first time, sysopti operates strictly in Observation-Only
+  Mode and triggers an initial platform qualification analysis by your AI agent
+  orchestrator (Antigravity, Codex, Claude Code, or OpenCode) before applying
+  any hardware or kernel optimization, ensuring every rule is verified for your
+  specific platform.
 
   Unlike static tuning tools that apply blind presets, sysopti empowers your
   AI coding agent to continuously optimize any Linux machine by synthesizing

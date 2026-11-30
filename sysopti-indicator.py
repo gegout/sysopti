@@ -183,20 +183,20 @@ class ElectricDashboardWindow(Gtk.Window):
 
         # Action Buttons Row
         btn_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
-        agy_btn = Gtk.Button(label="⚡ Run AGY Deep Analysis in Terminal (sysopti)")
-        agy_btn.get_style_context().add_class('electric-btn-primary')
-        agy_btn.connect('clicked', self._on_launch_agy)
+        self.agy_btn = Gtk.Button(label="⚡ Run AGY Deep Analysis in Terminal (sysopti)")
+        self.agy_btn.get_style_context().add_class('electric-btn-primary')
+        self.agy_btn.connect('clicked', self._on_launch_agy)
 
-        reopt_btn = Gtk.Button(label="🔄 Re-Enforce Profile")
-        reopt_btn.get_style_context().add_class('electric-btn-secondary')
-        reopt_btn.connect('clicked', self._on_reoptimize)
+        self.reopt_btn = Gtk.Button(label="🔄 Re-Enforce Profile")
+        self.reopt_btn.get_style_context().add_class('electric-btn-secondary')
+        self.reopt_btn.connect('clicked', self._on_reoptimize)
 
         close_btn = Gtk.Button(label="Close")
         close_btn.get_style_context().add_class('electric-btn-secondary')
         close_btn.connect('clicked', lambda *_: self.hide())
 
-        btn_box.pack_start(agy_btn, True, True, 0)
-        btn_box.pack_start(reopt_btn, False, False, 0)
+        btn_box.pack_start(self.agy_btn, True, True, 0)
+        btn_box.pack_start(self.reopt_btn, False, False, 0)
         btn_box.pack_start(close_btn, False, False, 0)
         outer.pack_start(btn_box, False, False, 0)
 
@@ -213,6 +213,7 @@ class ElectricDashboardWindow(Gtk.Window):
         return val_lbl
 
     def update_data(self, data):
+        initialized = data.get('initialized', True)
         opt_score = data.get('opt_score', 100)
         perf_score = data.get('perf_score', 100)
         health_status = data.get('health_status', 'HEALTHY')
@@ -224,6 +225,13 @@ class ElectricDashboardWindow(Gtk.Window):
         self.health_val.set_text(health_status)
         self.opt_val.set_text(f"{opt_score}% ({active_cnt}/{len(checks)})")
         self.perf_val.set_text(f"{perf_score}% {perf_status}")
+
+        if not initialized:
+            self.agy_btn.set_label("⚡ Run First-Time Platform Qualification (AI Agent)")
+            self.reopt_btn.set_sensitive(False)
+        else:
+            self.agy_btn.set_label("⚡ Run AI Agent Deep Analysis in Terminal (sysopti)")
+            self.reopt_btn.set_sensitive(True)
 
         ac_str = "AC Plugged In" if data.get('ac_online') == 1 else f"On Battery ({data.get('bat_power_w', 0):.1f}W draw)"
         self.m1.set_text(

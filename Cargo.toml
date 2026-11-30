@@ -1,6 +1,6 @@
 [package]
 name = "sysopti"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2021"
 license = "MIT"
 description = "Lightweight background telemetry, power/thermal optimizer, and GNOME top-bar health monitor for System76 Gazelle"
