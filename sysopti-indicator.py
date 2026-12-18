@@ -16,8 +16,29 @@ gi.require_version('AyatanaAppIndicator3', '0.1')
 gi.require_version('Dbusmenu', '0.4')
 from gi.repository import Gtk, Gdk, GLib, Gio, Pango, AyatanaAppIndicator3, Dbusmenu
 
-STATUS_FILE = os.path.expanduser('~/.local/share/sysopti/latest_status.json')
-ICON_DIR = os.path.expanduser('~/.local/share/gnome-shell/extensions/electric-optimizer@cgegout.local/icons')
+def _resolve_status_file():
+    for candidate in (
+        os.path.expanduser('~/.local/share/sysopti/latest_status.json'),
+        '/var/snap/sysopti/common/latest_status.json',
+    ):
+        if os.path.exists(candidate):
+            return candidate
+    return os.path.expanduser('~/.local/share/sysopti/latest_status.json')
+
+
+def _resolve_icon_dir():
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    for candidate in (
+        os.path.expanduser('~/.local/share/icons/sysopti'),
+        os.path.join(script_dir, 'assets'),
+    ):
+        if os.path.isdir(candidate):
+            return candidate
+    return os.path.expanduser('~/.local/share/icons/sysopti')
+
+
+STATUS_FILE = _resolve_status_file()
+ICON_DIR = _resolve_icon_dir()
 ICON_NAME = 'electric-optimizer'
 DEEP_ANALYSIS_SCRIPT = os.path.expanduser('~/.local/bin/sysopti-deep-analysis.sh')
 REOPTIMIZE_CMD = ['pkexec', '/usr/local/sbin/auto-power-profile.sh']
@@ -183,7 +204,7 @@ class ElectricDashboardWindow(Gtk.Window):
 
         # Action Buttons Row
         btn_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
-        self.agy_btn = Gtk.Button(label="⚡ Run AGY Deep Analysis in Terminal (sysopti)")
+        self.agy_btn = Gtk.Button(label="⚡ Run AI Agent Deep Analysis in Terminal (sysopti)")
         self.agy_btn.get_style_context().add_class('electric-btn-primary')
         self.agy_btn.connect('clicked', self._on_launch_agy)
 

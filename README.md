@@ -99,8 +99,9 @@ As a concrete example of the tri-source methodology, here is how `sysopti` + **A
 
 ```text
 ==========================================================================
-  ⚡ sysopti — System76 Gazelle Electric Optimization & Health Report
+  ⚡ sysopti — System Optimization & Health Report
 ==========================================================================
+  Hardware Platform    : System76 Gazelle (Intel Core 7 250H)
   Health Status        : HEALTHY
   Optimization Score   : 100% (Ratio: 8/8)
   Performance Score    : 100% (PEAK / SILENT)
@@ -115,7 +116,7 @@ As a concrete example of the tri-source methodology, here is how `sysopti` + **A
     [✔] Autonomy Runtime Power Management    -> AC Active: PCIe PM (20 devs), USB PM (11 devs), NMI=0, Audio=1s, Wi-Fi PM
     [✔] Kernel VM & Inotify Tuning           -> swappiness=1, vfs_pressure=50, inotify_watches=524288
     [✔] TCP BBR & Fair Queueing              -> congestion_control=bbr, default_qdisc=fq
-    [✔] NVMe Partition Layout & noatime      -> / on nvme0n1p3 + /home on nvme0n1p2 mounted with rw,noatime
+    [✔] Filesystem Mounts (noatime)          -> / (/dev/nvme0n1p3, noatime) + /home (/dev/nvme0n1p2, noatime)
     [✔] Intel iHD VA-API & Chrome Zero-Copy  -> Hardware AV1/HEVC/VP9 decode + GPU rasterization enabled
     [✔] Rust Build Acceleration              -> Shared sccache compiler wrapper + mold ultra-fast linker
 --------------------------------------------------------------------------
@@ -146,7 +147,8 @@ sudo snap connect sysopti:mount-observe
 sudo snap connect sysopti:network-observe
 sudo snap restart sysopti.daemon
 
-# 3. Verify live status & telemetry report
+# 3. View usage guide and verify live status & telemetry report
+sysopti --help
 sysopti --report
 ```
 
@@ -206,8 +208,8 @@ cp -f sysopti-deep-analysis.sh ~/.local/bin/sysopti-deep-analysis.sh
 chmod +x ~/.local/bin/sysopti ~/.local/bin/sysopti-indicator.py ~/.local/bin/sysopti-deep-analysis.sh
 
 # Install top-bar SVG icon
-mkdir -p ~/.local/share/gnome-shell/extensions/electric-optimizer@cgegout.local/icons
-cp -f assets/electric-optimizer.svg ~/.local/share/gnome-shell/extensions/electric-optimizer@cgegout.local/icons/
+mkdir -p ~/.local/share/icons/sysopti
+cp -f assets/electric-optimizer.svg ~/.local/share/icons/sysopti/
 
 # Install and enable systemd user services
 mkdir -p ~/.config/systemd/user

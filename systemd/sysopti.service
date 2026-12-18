@@ -1,5 +1,5 @@
 [Unit]
-Description=sysopti — System76 Gazelle Rust Background Health & Thermal Monitor
+Description=sysopti — Rust Background System Telemetry & Health Monitor
 After=default.target
 
 [Service]

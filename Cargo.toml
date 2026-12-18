@@ -1,9 +1,9 @@
 [package]
 name = "sysopti"
-version = "0.1.2"
+version = "0.2.0"
 edition = "2021"
 license = "MIT"
-description = "Lightweight background telemetry, power/thermal optimizer, and GNOME top-bar health monitor for System76 Gazelle"
+description = "Agentic system optimization companion, hardware-agnostic telemetry engine, and desktop health monitor for Linux"
 repository = "https://github.com/gegout/sysopti"
 
 [profile.release]

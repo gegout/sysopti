@@ -1,6 +1,6 @@
 name: sysopti
 base: core24
-version: '0.1.2'
+version: '0.2.0'
 title: sysopti — Agentic System Optimizer
 summary: AI-native system optimization companion, telemetry engine & health monitor
 description: |
@@ -39,10 +39,12 @@ description: |
      sudo snap connect sysopti:mount-observe
      sudo snap connect sysopti:network-observe
 
-  2. Run an instant audit and telemetry report:
+  2. View full usage instructions and run an instant audit report:
+     sysopti --help
      sysopti --report
 
-  3. Connect your AI Agent Orchestrator (Antigravity, Codex, Claude Code, OpenCode):
+  3. Run First-Run Platform Qualification with your AI agent:
+     sysopti --init
      Pass the following prompt to your agent CLI:
      "Read /var/snap/sysopti/common/metrics.jsonl and /var/snap/sysopti/common/latest_status.json, and run 'sysopti --report'. Analyze thermal behavior, fan silence ratio, CPU/RAPL power efficiency, battery autonomy, memory/IO pressure, and disk usage, and propose system tuning."
 

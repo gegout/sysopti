@@ -25,14 +25,14 @@ export SNAPCRAFT_BUILD_INFO=1
 snapcraft pack
 ```
 
-This produces `sysopti_0.1.0_amd64.snap` in the project root.
+This produces `sysopti_<version>_amd64.snap` in the project root.
 
 ---
 
 ## 3. Install & Test in Devmode (Initial Verification)
 
 ```bash
-sudo snap install --devmode sysopti_0.1.0_amd64.snap
+sudo snap install --devmode sysopti_<version>_amd64.snap
 sysopti --report
 snap services sysopti
 ```
@@ -42,7 +42,7 @@ snap services sysopti
 ## 4. Install with Strict Confinement & Connect Interfaces
 
 ```bash
-sudo snap install --dangerous sysopti_0.1.0_amd64.snap
+sudo snap install --dangerous sysopti_<version>_amd64.snap
 ```
 
 ### Interfaces Requiring Manual Connection

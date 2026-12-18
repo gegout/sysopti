@@ -7,10 +7,9 @@
 # does not exist yet, or Ongoing Deep Telemetry Analysis once qualified.
 # ==============================================================================
 
-PROJECT_DIR="/home/cgegout/projects/sys-health-monitor"
-if [[ -d "/home/cgegout/projects/sysopti" ]]; then
-    PROJECT_DIR="/home/cgegout/projects/sysopti"
-elif [[ ! -d "${PROJECT_DIR}" ]]; then
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_DIR="${SYSOPTI_DIR:-${SCRIPT_DIR}}"
+if [[ ! -d "${PROJECT_DIR}" ]]; then
     PROJECT_DIR="${HOME}"
 fi
 
